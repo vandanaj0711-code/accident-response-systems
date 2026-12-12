@@ -9,14 +9,30 @@ const QRCode = require("qrcode");
 const crypto = require("crypto");
 const twilio = require("twilio");
 
-const twilioClient = twilio(
-    process.env.TWILIO_API_KEY,
-    process.env.TWILIO_API_SECRET,
-    {
-        accountSid: process.env.TWILIO_ACCOUNT_SID
-    }
-);
+const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
+const twilioApiKey = process.env.TWILIO_API_KEY;
+const twilioApiSecret = process.env.TWILIO_API_SECRET;
+const twilioPhoneNumber = process.env.TWILIO_PHONE_NUMBER;
+const twilioClient = twilioAccountSid &&
+    twilioAccountSid.startsWith("AC") &&
+    twilioApiKey &&
+    twilioApiSecret &&
+    twilioPhoneNumber
+    ? twilio(twilioApiKey, twilioApiSecret, {
+        accountSid: twilioAccountSid
+    })
+    : null;
+
+if (!twilioClient) {
+    console.warn("Twilio SMS is disabled until valid TWILIO_* settings are configured.");
+}
+
 async function sendAccidentSMS(phoneNumber, accidentDetails) {
+    if (!twilioClient) {
+        console.error("SMS was not sent because Twilio is not configured.");
+        return false;
+    }
+
     try {
         const message = await twilioClient.messages.create({
             body: `Accident Alert! An accident has been reported.
