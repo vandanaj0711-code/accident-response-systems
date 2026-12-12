@@ -12,7 +12,10 @@ const db = mysql.createConnection({
     port,
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "accident_response_system"
+    database: process.env.DB_NAME || "accident_response_system",
+    ...(process.env.DB_SSL === "true"
+        ? { ssl: { rejectUnauthorized: true } }
+        : {})
 });
 
 db.connect((err) => {
