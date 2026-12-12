@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration - Accident Response System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f4f8;
+            color: #263238;
+            padding-bottom: 30px;
+        }
+
+        header {
+            background: #102a43;
+            color: white;
+            padding: 20px 7%;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #102a43;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        h3 {
+            color: #176b87;
+            margin: 22px 0 15px;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: 2px solid #176b87;
+            border-color: transparent;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            background: #176b87;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #102a43;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #666;
+            margin-top: 15px;
+            line-height: 1.5;
+        }
+
+        #message {
+            margin-top: 15px;
+            text-align: center;
+            color: #176b45;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 20px 15px;
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <a href="index.html">← Back to Home</a>
+    </header>
+
+    <div class="container">
+
+        <h1>User Registration</h1>
+
+        <p class="description">
+            Register your details and emergency contact
+            to support identification during emergencies.
+        </p>
+
+        <form id="registerForm">
+
+            <h3>Personal Details</h3>
+
+            <label for="name">Full Name</label>
+            <input type="text" id="name"
+                   placeholder="Enter your full name" required>
+
+            <label for="phone">Mobile Number</label>
+            <input type="tel" id="phone"
+                   placeholder="Enter 10-digit mobile number"
+                   pattern="[6-9][0-9]{9}" required>
+
+            <label for="email">Email Address (Optional)</label>
+            <input type="email" id="email"
+                   placeholder="Enter your email">
+
+            <label for="password">Password</label>
+            <input type="password" id="password"
+                   placeholder="Create a password"
+                   minlength="8" required>
+
+            <h3>Emergency Contact Details</h3>
+
+            <label for="contactName">Contact Person's Name</label>
+            <input type="text" id="contactName"
+                   placeholder="Enter contact person's name" required>
+
+            <label for="contactPhone">Emergency Contact Number</label>
+            <input type="tel" id="contactPhone"
+                   placeholder="Enter 10-digit mobile number"
+                   pattern="[6-9][0-9]{9}" required>
+
+            <button type="submit">Register</button>
+
+            <p id="message"></p>
+
+            <p class="note">
+                Your emergency contact should know that you
+                are providing their details and agree to be contacted.
+                Your information should only be accessible to authorized users.
+            </p>
+
+        </form>
+
+    </div>
+
+    <script>
+const form = document.getElementById("registerForm");
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const message = document.getElementById("message");
+
+    const userData = {
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value,
+        contactName: document.getElementById("contactName").value.trim(),
+        contactPhone: document.getElementById("contactPhone").value.trim()
+    };
+
+    message.textContent = "Registering...";
+
+    try {
+       
+const response = await fetch("/api/register", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify(userData)
+});
+
+const result = await response.json();
+
+if (!response.ok) {
+    throw new Error(result.message || "Registration failed.");
+}
+
+message.textContent = result.message;
+message.style.color = "green";
+
+// Display the user's personal QR code
+if (result.qrCode) {
+
+    let qrContainer = document.getElementById("qrCodeContainer");
+
+    if (!qrContainer) {
+        qrContainer = document.createElement("div");
+        qrContainer.id = "qrCodeContainer";
+        qrContainer.style.textAlign = "center";
+        qrContainer.style.marginTop = "20px";
+
+        form.insertAdjacentElement("afterend", qrContainer);
+    }
+
+    qrContainer.innerHTML = "";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Your Personal Emergency QR Code";
+
+    const instruction = document.createElement("p");
+    instruction.textContent =
+        "Save this QR code. An observer can scan it to identify you in an emergency.";
+
+    const image = document.createElement("img");
+    image.src = result.qrCode;
+    image.alt = "Personal Emergency QR Code";
+    image.style.width = "220px";
+    image.style.maxWidth = "100%";
+
+    const downloadLink = document.createElement("a");
+    downloadLink.href = result.qrCode;
+    downloadLink.download = "personal-emergency-qr.png";
+    downloadLink.textContent = "Download My QR Code";
+    downloadLink.style.display = "block";
+    downloadLink.style.marginTop = "12px";
+
+    qrContainer.appendChild(heading);
+    qrContainer.appendChild(instruction);
+    qrContainer.appendChild(image);
+    qrContainer.appendChild(downloadLink);
+}
+
+form.reset();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+</script>
+</body>
+</html>

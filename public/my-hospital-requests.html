@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Emergency Requests - Accident Response System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f0f4f8;
+            color: #263238;
+        }
+
+        header {
+            background: #102a43;
+            color: white;
+            padding: 22px 5%;
+        }
+
+        .container {
+            padding: 30px 5%;
+        }
+
+        .requests {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 25px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #102a43;
+            color: white;
+            padding: 13px;
+            text-align: left;
+        }
+
+        td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .pending {
+            color: #d97706;
+        }
+
+        .accepted {
+            color: #16803c;
+        }
+
+        .dispatched {
+            color: #176b87;
+        }
+
+        .rejected {
+            color: #c0392b;
+        }
+
+        .completed {
+            color: #16803c;
+        }
+
+        button {
+            background: #176b87;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        a {
+            color: #176b87;
+        }
+
+        #message {
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>My Emergency Requests</h2>
+    <p>Accident Response System</p>
+</header>
+
+<div class="container">
+
+    <h2>Track Your Medical Assistance Requests</h2>
+
+    <p>View the latest response from the hospital.</p>
+
+    <button onclick="loadMyRequests()">Refresh Status</button>
+
+    <p id="message">Loading your emergency requests...</p>
+
+    <div class="requests">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Request ID</th>
+                    <th>Hospital</th>
+                    <th>Hospital Contact</th>
+                    <th>Accident Location</th>
+                    <th>Injured People</th>
+                    <th>Status</th>
+                    <th>Requested At</th>
+                </tr>
+            </thead>
+
+            <tbody id="requestTable"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadMyRequests() {
+
+    const token = sessionStorage.getItem("token");
+    const message = document.getElementById("message");
+    const table = document.getElementById("requestTable");
+
+    if (!token) {
+        message.textContent =
+            "Please log in using your regular user account first.";
+        return;
+    }
+
+    message.textContent = "Loading requests...";
+    table.innerHTML = "";
+
+    try {
+
+        const response = await fetch("/api/my-hospital-requests", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        const requests = result.requests || [];
+
+        if (requests.length === 0) {
+            message.textContent = "You have no emergency medical requests.";
+            return;
+        }
+
+        message.textContent =
+            "Your emergency requests loaded successfully.";
+
+        requests.forEach(request => {
+
+            const row = document.createElement("tr");
+
+            function addCell(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "Not available";
+                row.appendChild(cell);
+                return cell;
+            }
+
+            addCell(request.request_id);
+
+            addCell(request.hospital_name);
+
+            addCell(request.hospital_contact);
+
+            const locationCell = addCell(
+                request.location_text || "Location unavailable"
+            );
+
+            if (request.latitude != null &&
+                request.longitude != null) {
+
+                const mapLink = document.createElement("a");
+
+                mapLink.href =
+                    "https://www.google.com/maps?q=" +
+                    encodeURIComponent(
+                        request.latitude + "," + request.longitude
+                    );
+
+                mapLink.target = "_blank";
+                mapLink.rel = "noopener noreferrer";
+                mapLink.textContent = " View Map";
+
+                locationCell.appendChild(
+                    document.createTextNode(" | ")
+                );
+
+                locationCell.appendChild(mapLink);
+            }
+
+            addCell(request.injured_count);
+
+            const statusCell = addCell(request.request_status);
+
+            statusCell.className = "status";
+
+            const statusClasses = {
+                "Pending": "pending",
+                "Accepted": "accepted",
+                "Rejected": "rejected",
+                "Ambulance Dispatched": "dispatched",
+                "Completed": "completed"
+            };
+
+            statusCell.classList.add(
+                statusClasses[request.request_status] || "pending"
+            );
+
+            const requestedAt = request.requested_at
+                ? new Date(request.requested_at).toLocaleString()
+                : "Not available";
+
+            addCell(requestedAt);
+
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+}
+
+loadMyRequests();
+
+</script>
+
+</body>
+</html>

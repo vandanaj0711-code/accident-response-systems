@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Accident Response System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f0f4f8;
+            color: #263238;
+        }
+
+        header {
+            background: #102a43;
+            color: white;
+            padding: 22px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            color: #176b87;
+        }
+
+        button {
+            background: #176b87;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #102a43;
+        }
+
+        .logout {
+            background: #c0392b;
+        }
+
+        .logout:hover {
+            background: #922b21;
+        }
+
+        a {
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Accident Response System</h2>
+    <button class="logout" onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2 id="welcomeMessage">Welcome!</h2>
+        <p>Manage your accident reports and emergency assistance requests.</p>
+    </div>
+
+    <div class="card">
+        <h2>Emergency Request Tracking</h2>
+
+        <p>
+            Track your hospital response, acceptance status,
+            ambulance dispatch and emergency completion.
+        </p>
+
+        <a href="my-hospital-requests.html">
+            <button>Track Emergency Requests</button>
+        </a>
+    </div>
+
+    <div class="card">
+        <h2>Report an Accident</h2>
+
+        <p>
+            Submit a new accident report and request
+            emergency medical assistance.
+        </p>
+
+        <a href="report.html">
+            <button>Report Accident</button>
+        </a>
+    </div>
+
+</div>
+
+<script>
+
+// Check user login
+const token = sessionStorage.getItem("token");
+const userData = sessionStorage.getItem("user");
+
+if (!token || !userData) {
+
+    window.location.href = "login.html";
+
+} else {
+
+    try {
+
+        const user = JSON.parse(userData);
+
+        if (user.role === "admin") {
+            window.location.href = "admin-dashboard.html";
+        } else {
+            document.getElementById("welcomeMessage").textContent =
+                "Welcome, " + user.full_name + "!";
+        }
+
+    } catch (error) {
+
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        window.location.href = "login.html";
+
+    }
+}
+
+// Logout
+function logout() {
+
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    window.location.href = "login.html";
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Accident Response System</title>
+    <link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4f9;
+        }
+
+        header {
+            background: #1d3557;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            padding: 25px;
+        }
+
+        .summary {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    width: 220px;
+    box-shadow: 0 2px 8px #ddd;
+    box-sizing: border-box;
+}
+
+.summary-cards {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.summary h1 {
+    font-size: 32px;
+    color: #1d3557;
+}
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #1d3557;
+            color: white;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: #e63946;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #c1121f;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Accident Response System - Admin</h2>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <h2>Welcome, Administrator</h2>
+
+    <div class="summary-cards">
+
+    <div class="summary">
+        <h3>Total Accident Reports</h3>
+        <h1 id="totalReports">0</h1>
+    </div>
+
+    <div class="summary">
+        <h3>Total Injured People</h3>
+        <h1 id="totalInjured">0</h1>
+    </div>
+
+</div>
+<div class="table-container" style="margin-bottom: 20px;">
+    <h2>Accident Locations Map</h2>
+    <div id="accidentMap"
+         style="height: 400px; width: 100%; border-radius: 8px;">
+    </div>
+</div>
+    <div class="table-container">
+        <h2>Accident Reports</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Reporter Name</th>
+                    <th>Phone</th>
+                    <th>Location</th>
+<th>View on Google Maps</th>
+<th>Injured</th>
+<th>Description</th>
+                </tr>
+            </thead>
+
+            <tbody id="reportsTable">
+                <tr>
+                    <td colspan="7">Loading reports...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    // Check admin login
+    const admin = JSON.parse(
+        sessionStorage.getItem("adminUser") || "null"
+    );
+
+    if (!admin || admin.role !== "admin") {
+        alert("Unauthorized access!");
+        window.location.href = "admin-login.html";
+    }
+
+    // Logout function
+    function logout() {
+        sessionStorage.removeItem("adminUser");
+        window.location.href = "admin-login.html";
+    }
+
+    // Load accident reports
+    async function loadReports() {
+
+        const table = document.getElementById("reportsTable");
+
+        try {
+            const response = await fetch("/api/accidents");
+
+            if (!response.ok) {
+                throw new Error("Failed to load reports");
+            }
+
+            const reports = await response.json();
+            displayAccidentMarkers(reports);
+
+            // Calculate total accident reports
+document.getElementById("totalReports").textContent =
+    reports.length;
+
+// Calculate total injured people
+const totalInjured = reports.reduce((total, report) => {
+    return total + Number(report.injured_count || 0);
+}, 0);
+
+document.getElementById("totalInjured").textContent =
+    totalInjured;
+
+            table.innerHTML = "";
+
+            if (reports.length === 0) {
+                table.innerHTML =
+                    '<tr><td colspan="6">No accident reports found.</td></tr>';
+                return;
+            }
+
+            reports.forEach(report => {
+
+                const row = document.createElement("tr");
+
+                const values = [
+    report.accident_id,
+    report.reporter_name,
+    report.reporter_number,
+    report.location_text || "Not provided"
+];
+
+values.forEach(value => {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+});
+
+// Google Maps link
+const mapCell = document.createElement("td");
+
+if (report.latitude != null && report.longitude != null) {
+
+    const mapsLink = document.createElement("a");
+
+    mapsLink.href =
+        "https://www.google.com/maps?q=" +
+        encodeURIComponent(report.latitude + "," + report.longitude);
+
+    mapsLink.target = "_blank";
+    mapsLink.rel = "noopener noreferrer";
+    mapsLink.textContent = "View on Google Maps";
+
+    mapCell.appendChild(mapsLink);
+
+} else {
+    mapCell.textContent = "Location unavailable";
+}
+
+row.appendChild(mapCell);
+
+// Remaining accident details
+[report.injured_count, report.description || "Not provided"]
+.forEach(value => {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+});
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+
+            table.innerHTML =
+                '<tr><td colspan="7">Unable to load accident reports.</td></tr>';
+
+            console.error("Dashboard error:", error);
+        }
+    }
+
+let accidentMap;
+let accidentMarkers;
+
+function initializeMap() {
+    accidentMap = L.map("accidentMap").setView(
+        [12.9716, 77.5946],
+        12
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(accidentMap);
+
+    accidentMarkers = L.featureGroup().addTo(accidentMap);
+}
+
+function displayAccidentMarkers(reports) {
+    accidentMarkers.clearLayers();
+
+    reports.forEach(report => {
+        if (report.latitude == null || report.longitude == null) {
+            return;
+        }
+
+        const lat = Number(report.latitude);
+        const lng = Number(report.longitude);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+
+        const marker = L.marker([lat, lng]);
+
+        
+const directionsUrl =
+    "https://www.google.com/maps/dir/?api=1&destination=" +
+    encodeURIComponent(lat + "," + lng);
+
+const popupContent = document.createElement("div");
+
+const details = document.createElement("div");
+details.textContent =
+    "Accident ID: " + report.accident_id +
+    " | Reporter: " + report.reporter_name +
+    " | Location: " + (report.location_text || "Not provided") +
+    " | Injured: " + report.injured_count;
+
+const directionsLink = document.createElement("a");
+directionsLink.href = directionsUrl;
+directionsLink.target = "_blank";
+directionsLink.rel = "noopener noreferrer";
+directionsLink.textContent = "Get Directions";
+directionsLink.style.display = "inline-block";
+directionsLink.style.marginTop = "10px";
+
+popupContent.appendChild(details);
+popupContent.appendChild(document.createElement("br"));
+popupContent.appendChild(directionsLink);
+
+marker.bindPopup(popupContent);
+
+
+        accidentMarkers.addLayer(marker);
+    });
+
+    if (accidentMarkers.getLayers().length > 0) {
+        accidentMap.fitBounds(accidentMarkers.getBounds(), {
+            padding: [30, 30],
+            maxZoom: 15
+        });
+    }
+}
+
+initializeMap();
+
+  if (admin && admin.role === "admin") {
+    loadReports();
+
+    setInterval(() => {
+        loadReports();
+    }, 10000);
+}
+</script>
+
+</body>
+</html>

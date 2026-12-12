@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accident Response System</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fb;
+    color: #263445;
+}
+
+header {
+    background: #102a43;
+    color: white;
+    padding: 20px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 20px;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #ffcc80;
+}
+
+.hero {
+    padding: 75px 7%;
+    background: linear-gradient(120deg, #dceafa, #edf4fc);
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: 42px;
+    color: #102a43;
+    margin-bottom: 18px;
+}
+
+.hero p {
+    max-width: 720px;
+    margin: auto;
+    font-size: 17px;
+    line-height: 1.8;
+    color: #526477;
+}
+
+.btn {
+    display: inline-block;
+    margin: 25px 7px 0;
+    padding: 14px 25px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.report-btn {
+    background: #d62828;
+    color: white;
+}
+
+.login-btn {
+    background: #176b87;
+    color: white;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    opacity: 0.9;
+}
+
+.section {
+    padding: 55px 7%;
+    text-align: center;
+}
+
+.section h2 {
+    color: #102a43;
+    font-size: 29px;
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: #718096;
+    margin-bottom: 35px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 22px;
+}
+
+.card {
+    background: white;
+    padding: 28px 22px;
+    border-radius: 12px;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    border: 1px solid #e8edf3;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 9px 22px rgba(0,0,0,0.12);
+    border-color: #176b87;
+}
+
+.card .icon {
+    font-size: 34px;
+    margin-bottom: 17px;
+}
+
+.card h3 {
+    color: #176b87;
+    margin-bottom: 12px;
+    font-size: 18px;
+}
+
+.card p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.card span {
+    display: inline-block;
+    margin-top: 17px;
+    color: #176b87;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.emergency {
+    margin: 10px 7% 45px;
+    padding: 30px;
+    text-align: center;
+    background: #fff0f0;
+    border-radius: 12px;
+}
+
+.emergency h2 {
+    color: #c1121f;
+    margin-bottom: 12px;
+}
+
+.emergency p {
+    line-height: 1.7;
+}
+
+footer {
+    background: #102a43;
+    color: white;
+    text-align: center;
+    padding: 24px;
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+@media(max-width:600px) {
+    header {
+        flex-direction: column;
+    }
+
+    nav {
+        text-align: center;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 8px;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🚑 Accident Response System</div>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="register.html">Register</a>
+        <a href="login.html">Login</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <h1>Every Second Matters!</h1>
+    <p>
+        A smart accident detection and emergency response platform
+        that connects accident witnesses, victims, emergency contacts
+        and hospitals for faster medical assistance.
+    </p>
+
+    <a href="report.html" class="btn report-btn">
+        🚨 Report an Accident
+    </a>
+
+    <a href="hospitals.html" class="btn login-btn">
+        🏥 Find Nearby Hospitals
+    </a>
+</section>
+
+<section class="section">
+    <h2>Explore Our System</h2>
+    <p class="subtitle">
+        Click on any feature below to explore the project.
+    </p>
+
+    <div class="cards">
+
+        <a href="register.html" class="card">
+            <div class="icon">👤</div>
+            <h3>User Registration</h3>
+            <p>Register users and maintain their emergency information.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="login.html" class="card">
+            <div class="icon">🔐</div>
+            <h3>User Login</h3>
+            <p>Secure login for registered users.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="report.html" class="card">
+            <div class="icon">🚨</div>
+            <h3>Accident Reporting</h3>
+            <p>Submit accident details and request emergency assistance.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="report.html" class="card">
+            <div class="icon">📱</div>
+            <h3>QR Code Identification</h3>
+            <p>Identify registered victims through their QR codes.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="report.html" class="card">
+            <div class="icon">📍</div>
+            <h3>GPS Location Tracking</h3>
+            <p>Capture the accident location using device GPS.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="hospitals.html" class="card">
+            <div class="icon">🏥</div>
+            <h3>Nearby Hospitals</h3>
+            <p>Find nearby hospitals and available emergency services.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+        <a href="hospital-dashboard.html" class="card">
+            <div class="icon">🚑</div>
+            <h3>Hospital Dashboard</h3>
+            <p>View and respond to emergency medical requests.</p>
+            <span>Open Dashboard →</span>
+        </a>
+
+        <a href="admin-dashboard.html" class="card">
+            <div class="icon">📊</div>
+            <h3>Admin Dashboard</h3>
+            <p>Monitor accident reports, statistics and map locations.</p>
+            <span>Open Dashboard →</span>
+        </a>
+
+        <a href="report.html" class="card">
+            <div class="icon">📩</div>
+            <h3>Emergency Notifications</h3>
+            <p>Send accident alerts to registered emergency contacts.</p>
+            <span>Explore Feature →</span>
+        </a>
+
+    </div>
+</section>
+
+<section class="emergency">
+    <h2>Need Immediate Emergency Help?</h2>
+    <p>
+        In India, call <strong>112</strong> for emergency assistance.
+        Do not wait for this website to submit a report.
+    </p>
+</section>
+
+<footer>
+    <p><strong>Accident Detection and Emergency Response System</strong></p>
+    <p>Technology for faster emergency response and safer communities.</p>
+</footer>
+
+</body>
+</html>

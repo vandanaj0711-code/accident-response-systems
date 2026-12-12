@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Hospital Request</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: 40px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            color: #102a43;
+        }
+
+        input, textarea, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #176b87;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #message {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Emergency Medical Request</h2>
+
+    <p>Send an emergency request to a nearby hospital.</p>
+
+    <form id="requestForm">
+
+        <label>Accident ID</label>
+        <input type="number" id="accidentId" value="1" required>
+
+        <label>Hospital ID</label>
+        <input type="number" id="hospitalId" value="1" required>
+
+        <label>Emergency Details</label>
+        <textarea id="requestMessage"
+            placeholder="Describe the emergency..."
+            required></textarea>
+
+        <button type="submit">Send Emergency Request</button>
+
+    </form>
+
+    <p id="message"></p>
+
+</div>
+
+<script>
+document.getElementById("requestForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const token = sessionStorage.getItem("token");
+    const message = document.getElementById("message");
+
+    if (!token) {
+        message.textContent = "Please login first.";
+        return;
+    }
+
+    const requestData = {
+        accidentId: Number(document.getElementById("accidentId").value),
+        hospitalId: Number(document.getElementById("hospitalId").value),
+        requestMessage: document.getElementById("requestMessage").value
+    };
+
+    try {
+
+        const response = await fetch("/api/hospital-requests", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+
+            body: JSON.stringify(requestData)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        message.textContent =
+            result.message + " Request ID: " + result.request_id;
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+
+});
+</script>
+
+</body>
+</html>

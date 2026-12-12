@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Accident Response System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .login-box {
+            background: white;
+            width: 350px;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #1d3557;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #1d3557;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #457b9d;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-box">
+        <h2>Admin Login</h2>
+
+        <form id="adminLoginForm">
+            <input
+                type="tel"
+                id="phone"
+                placeholder="Mobile Number"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password"
+                required
+            >
+
+            <button type="submit">Login as Admin</button>
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        document.getElementById("adminLoginForm")
+            .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const phone = document.getElementById("phone").value.trim();
+            const password = document.getElementById("password").value;
+            const message = document.getElementById("message");
+
+            try {
+                const response = await fetch("/api/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ phone, password })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    message.style.color = "red";
+                    message.textContent = result.message;
+                    return;
+                }
+
+                if (result.user.role !== "admin") {
+                    message.style.color = "red";
+                    message.textContent = "Access denied. Admin account required.";
+                    return;
+                }
+
+                sessionStorage.setItem(
+                    "adminUser",
+                    JSON.stringify(result.user)
+                );
+
+                window.location.href = "admin-dashboard.html";
+
+            } catch (error) {
+                message.style.color = "red";
+                message.textContent = "Unable to connect to server.";
+            }
+        });
+    </script>
+
+</body>
+</html>

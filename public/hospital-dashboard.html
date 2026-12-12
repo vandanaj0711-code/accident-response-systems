@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Dashboard - Accident Response System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f0f4f8;
+            color: #263238;
+        }
+
+        header {
+            background: #102a43;
+            color: white;
+            padding: 22px 5%;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .container {
+            padding: 30px 5%;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 180px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .card h3 {
+            color: #176b87;
+        }
+
+        .requests {
+            background: white;
+            padding: 25px;
+            margin-top: 30px;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th {
+            background: #102a43;
+            color: white;
+            padding: 13px;
+            text-align: left;
+        }
+
+        td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .pending {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        #message {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        button {
+            background: #176b87;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #102a43;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Hospital Emergency Dashboard</h2>
+    <p>Accident Response System</p>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2>Welcome, Hospital Staff</h2>
+        <p>Monitor incoming emergency medical requests.</p>
+    </div>
+
+    <div class="stats">
+
+        <div class="card">
+            <h3>Total Requests</h3>
+            <h1 id="totalRequests">0</h1>
+        </div>
+
+        <div class="card">
+            <h3>Pending Requests</h3>
+            <h1 id="pendingRequests">0</h1>
+        </div>
+
+        <div class="card">
+            <h3>Accepted Requests</h3>
+            <h1 id="acceptedRequests">0</h1>
+        </div>
+
+    </div>
+
+    <div class="requests">
+
+        <h2>Incoming Emergency Requests</h2>
+
+        <button onclick="loadRequests()">Refresh Requests</button>
+
+        <p id="message">Loading requests...</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Request ID</th>
+                    <th>Accident ID</th>
+                    <th>Hospital ID</th>
+                    <th>Emergency Details</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="requestTable">
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadRequests() {
+
+   const token = sessionStorage.getItem("hospitalToken");
+    const message = document.getElementById("message");
+
+    if (!token) {
+        message.textContent = "Please log in first.";
+        return;
+    }
+
+    try {
+
+        const response = await fetch("/api/hospital-requests", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        const requests = Array.isArray(result)
+            ? result
+            : result.requests || [];
+
+        document.getElementById("totalRequests").textContent =
+            requests.length;
+
+       document.getElementById("pendingRequests").textContent =
+    requests.filter(r => r.request_status === "Pending").length;
+
+document.getElementById("acceptedRequests").textContent =
+    requests.filter(r => r.request_status === "Accepted").length;
+
+        const table = document.getElementById("requestTable");
+        table.innerHTML = "";
+
+        if (requests.length === 0) {
+            message.textContent = "No emergency requests found.";
+            return;
+        }
+
+        message.textContent = "Emergency requests loaded successfully.";
+
+        requests.forEach(request => {
+
+            const row = document.createElement("tr");
+
+            [
+                request.request_id,
+                request.accident_id,
+                request.hospital_id,
+                request.request_message || "Emergency assistance required",
+                request.request_status || "Pending"
+            ].forEach((value, index) => {
+
+                const cell = document.createElement("td");
+                cell.textContent = value;
+
+                if (index === 4) {
+                    cell.className = "pending";
+                }
+
+                row.appendChild(cell);
+            });
+// Create Actions column
+
+// Create Actions column
+const actionCell = document.createElement("td");
+
+if (request.request_status === "Pending") {
+
+    const acceptButton = document.createElement("button");
+    acceptButton.textContent = "Accept";
+    acceptButton.onclick = () =>
+        updateRequest(request.request_id, "Accepted");
+
+    const rejectButton = document.createElement("button");
+    rejectButton.textContent = "Reject";
+    rejectButton.style.backgroundColor = "#c0392b";
+    rejectButton.style.marginLeft = "5px";
+
+    rejectButton.onclick = () =>
+        updateRequest(request.request_id, "Rejected");
+
+    actionCell.appendChild(acceptButton);
+    actionCell.appendChild(rejectButton);
+
+} else if (request.request_status === "Accepted") {
+
+    const dispatchButton = document.createElement("button");
+    dispatchButton.textContent = "Ambulance Dispatched";
+    dispatchButton.onclick = () =>
+        updateRequest(request.request_id, "Ambulance Dispatched");
+
+    actionCell.appendChild(dispatchButton);
+
+} else if (request.request_status === "Ambulance Dispatched") {
+
+    const completeButton = document.createElement("button");
+    completeButton.textContent = "Complete";
+    completeButton.onclick = () =>
+        updateRequest(request.request_id, "Completed");
+
+    actionCell.appendChild(completeButton);
+
+} else {
+
+    actionCell.textContent = "No further actions";
+
+}
+
+row.appendChild(actionCell);
+
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+}
+
+async function updateRequest(requestId, status) {
+
+    const token = sessionStorage.getItem("hospitalToken");
+
+    try {
+
+        const response = await fetch(
+            `/api/hospital-requests/${requestId}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({ status: status })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        alert(result.message);
+
+        loadRequests();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+}
+
+</script>
+
+</body>
+</html>

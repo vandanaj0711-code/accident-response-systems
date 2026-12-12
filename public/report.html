@@ -1,0 +1,428 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report an Accident</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #c62828;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: #c62828;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Report an Accident</h2>
+
+<!-- Injured Person QR Scanner -->
+<div class="qr-section">
+
+    <h3>Scan Injured Person's QR Code</h3>
+
+    <p>Scan the personal emergency QR code to identify the injured person.</p>
+
+    <div id="qr-reader" style="width:100%;"></div>
+
+    <button type="button" id="startQrScan">
+        Start QR Scanner
+    </button>
+
+    <button type="button" id="stopQrScan" disabled>
+        Stop QR Scanner
+    </button>
+
+    <p id="qrStatus">QR code not scanned yet.</p>
+
+    <div id="injuredPersonDetails" hidden>
+        <h3>Injured Person Identified</h3>
+        <p id="injuredPersonName"></p>
+        <p id="familyContactStatus"></p>
+    </div>
+
+</div>
+
+
+        <form id="accidentForm">
+
+            <label for="reporterName">Your Name</label>
+            <input type="text" id="reporterName" required>
+
+            <label for="reporterNumber">Your Mobile Number</label>
+            <input type="tel" id="reporterNumber"
+                   pattern="[6-9][0-9]{9}"
+                   maxlength="10" required>
+
+            <button type="button" id="getLocationBtn">
+    Get My Current Location
+</button>
+
+<p id="locationStatus">
+    Location not detected yet.
+</p>
+
+<label for="latitude">Latitude</label>
+<input type="number" id="latitude"
+       step="any" placeholder="Latitude will appear here">
+
+            <label for="longitude">Longitude</label>
+<input type="number" id="longitude"
+       step="any" placeholder="Longitude will appear here">
+
+            <label for="locationText">Location Description</label>
+            <input type="text" id="locationText"
+                   placeholder="Area, street or landmark">
+
+            <label for="injuredCount">Number of Injured People</label>
+            <input type="number" id="injuredCount"
+                   min="0" value="1" required>
+
+            <label for="description">Accident Description</label>
+            <textarea id="description" rows="4"
+                      placeholder="Describe what happened"></textarea>
+
+            <button type="submit">Submit Accident Report</button>
+        </form>
+
+        <p id="message"></p>
+    </div>
+ <script src="https://unpkg.com/html5-qrcode"
+        type="text/javascript"></script>   
+<script>
+
+let qrScanner = null;
+let qrScanHandled = false;
+let verifiedInjuredUserId = null;
+let verifiedQrToken = null;
+
+const qrStatus = document.getElementById("qrStatus");
+const startQrButton = document.getElementById("startQrScan");
+const stopQrButton = document.getElementById("stopQrScan");
+
+const injuredPersonDetails =
+    document.getElementById("injuredPersonDetails");
+
+async function startQRScanner() {
+
+    try {
+
+        if (!window.Html5Qrcode) {
+            throw new Error("QR scanner library could not load. Check your internet connection.");
+        }
+
+        qrScanHandled = false;
+        verifiedInjuredUserId = null;
+        verifiedQrToken = null;
+
+        injuredPersonDetails.hidden = true;
+        qrStatus.textContent = "Starting camera...";
+
+        if (!qrScanner) {
+            qrScanner = new Html5Qrcode("qr-reader");
+        }
+
+        await qrScanner.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: {
+                    width: 250,
+                    height: 250
+                }
+            },
+            async (decodedText) => {
+
+                if (qrScanHandled) return;
+
+                qrScanHandled = true;
+
+                await verifyScannedQR(decodedText);
+
+            }
+        );
+
+        qrStatus.textContent = "Camera active. Point it at the injured person's QR code.";
+
+        startQrButton.disabled = true;
+        stopQrButton.disabled = false;
+
+    } catch (error) {
+
+        qrStatus.textContent =
+            "Camera error: " + error.message;
+
+        startQrButton.disabled = false;
+        stopQrButton.disabled = true;
+
+    }
+}
+
+async function verifyScannedQR(qrToken) {
+
+    try {
+
+        qrStatus.textContent = "QR detected. Verifying identity...";
+
+        if (qrScanner) {
+            await qrScanner.stop();
+        }
+
+        startQrButton.disabled = false;
+        stopQrButton.disabled = true;
+
+        const response = await fetch("/api/verify-injured-qr", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                qrToken: qrToken
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        verifiedInjuredUserId =
+            result.injuredPerson.user_id;
+            verifiedQrToken = qrToken;
+
+        document.getElementById("injuredPersonName").textContent =
+            "Name: " + result.injuredPerson.full_name;
+
+        document.getElementById("familyContactStatus").textContent =
+            result.injuredPerson.emergency_contact_available
+                ? "Registered family emergency contact found."
+                : "No registered family emergency contact found.";
+
+        injuredPersonDetails.hidden = false;
+
+        qrStatus.textContent = "QR code verified successfully!";
+
+    } catch (error) {
+
+        verifiedInjuredUserId = null;
+
+        qrStatus.textContent = error.message;
+        qrScanHandled = false;
+
+        startQrButton.disabled = false;
+
+    }
+}
+
+async function stopQRScanner() {
+
+    try {
+
+        if (qrScanner) {
+            await qrScanner.stop();
+        }
+
+        qrStatus.textContent = "Camera stopped.";
+
+        startQrButton.disabled = false;
+        stopQrButton.disabled = true;
+
+    } catch (error) {
+
+        qrStatus.textContent = error.message;
+
+    }
+}
+
+startQrButton.addEventListener("click", startQRScanner);
+stopQrButton.addEventListener("click", stopQRScanner);
+// Automatic GPS Location
+
+const getLocationBtn = document.getElementById("getLocationBtn");
+
+getLocationBtn.addEventListener("click", function () {
+
+    const locationStatus = document.getElementById("locationStatus");
+
+    if (!navigator.geolocation) {
+        locationStatus.textContent =
+            "Geolocation is not supported by this browser.";
+        locationStatus.style.color = "red";
+        return;
+    }
+
+    locationStatus.textContent = "Detecting your location...";
+    locationStatus.style.color = "blue";
+
+    getLocationBtn.disabled = true;
+
+    navigator.geolocation.getCurrentPosition(
+
+        async function (position) {
+
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+
+    document.getElementById("latitude").value = latitude;
+    document.getElementById("longitude").value = longitude;
+
+    locationStatus.textContent =
+        "GPS detected. Finding address...";
+
+    try {
+
+        const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Address lookup failed.");
+        }
+
+        const result = await response.json();
+
+        document.getElementById("locationText").value =
+            result.display_name || "Address unavailable";
+
+        locationStatus.textContent =
+            "GPS location and address detected successfully!";
+
+        locationStatus.style.color = "green";
+
+    } catch (error) {
+
+        locationStatus.textContent =
+            "GPS detected, but address lookup failed. You can enter the address manually.";
+
+        locationStatus.style.color = "orange";
+
+    }
+
+    getLocationBtn.disabled = false;
+},
+        function (error) {
+
+            locationStatus.textContent =
+                "Unable to get location: " + error.message;
+
+            locationStatus.style.color = "red";
+
+            getLocationBtn.disabled = false;
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
+
+    );
+
+});
+const form = document.getElementById("accidentForm");
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const message = document.getElementById("message");
+
+    const accidentData = {
+        reporterName: document.getElementById("reporterName").value.trim(),
+        reporterNumber: document.getElementById("reporterNumber").value.trim(),
+        qrToken: verifiedQrToken,
+        latitude: document.getElementById("latitude").value,
+        longitude: document.getElementById("longitude").value,
+        locationText: document.getElementById("locationText").value.trim(),
+        injuredCount: document.getElementById("injuredCount").value,
+        description: document.getElementById("description").value.trim()
+    };
+if (!verifiedQrToken) {
+    message.textContent =
+        "Please scan and verify the injured person's QR code first.";
+
+    message.style.color = "red";
+    return;
+}
+    message.textContent = "Submitting accident report...";
+
+    try {
+        const response = await fetch("http://localhost:3000/api/accidents", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(accidentData)
+        });
+
+        const result = await response.json();
+
+if (!response.ok) {
+    throw new Error(result.message || "Accident report failed.");
+}
+
+message.textContent = result.message;
+message.style.color = "green";
+
+form.reset();
+
+    } catch (error) {
+        message.textContent = error.message;
+        message.style.color = "red";
+    }
+});
+</script>
+
+</body>
+</html>
+
+
